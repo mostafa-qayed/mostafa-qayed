@@ -1,0 +1,177 @@
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+  var $ = function (s, c) { return (c || document).querySelector(s); };
+  var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+
+  $$('.yr').forEach(function (y) { y.textContent = new Date().getFullYear(); });
+
+  /* nav background + progress bar: one rAF-throttled listener, transform only */
+  var nav = $('.nav'), bar = $('.bar'), ticking = false;
+  var onScroll = function () {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      if (nav) nav.classList.toggle('scrolled', window.scrollY > 40);
+      if (bar) {
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, window.scrollY / max) : 0) + ')';
+      }
+    });
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+  onScroll();
+
+  /* reveals: one-time, off the scroll thread */
+  var rvSel = '.kicker, .h2, .pillar, .cta-sub, .cta-row, .sum-row, .arch li, .scene-nums, .job, .cred, .about-text p, .xp .head p, .work-sub, .scene-media, .scene-n';
+  var rv = $$(rvSel);
+  if ('IntersectionObserver' in window && !reduce) {
+    var io = new IntersectionObserver(function (es) {
+      for (var i = 0; i < es.length; i++) {
+        if (es[i].isIntersecting) { es[i].target.classList.add('in'); io.unobserve(es[i].target); }
+      }
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.08 });
+    rv.forEach(function (el) { el.classList.add('rv'); io.observe(el); });
+  }
+
+  /* stat counters: run once, 1.1s, then gone */
+  var strip = $('.strip');
+  if (strip && 'IntersectionObserver' in window && !reduce) {
+    var seen = false;
+    var co = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting || seen) return;
+        seen = true; co.disconnect();
+        $$('.st b', strip).forEach(function (b) {
+          var m = b.textContent.match(/^([^\d]*)([\d.,]+)(.*)$/); if (!m) return;
+          var end = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length;
+          var t0 = performance.now(), dur = 1100;
+          (function step(now) {
+            var p = Math.min(1, (now - t0) / dur), e2 = 1 - Math.pow(1 - p, 3);
+            var v = end * e2, s = dec ? v.toFixed(dec) : Math.round(v).toLocaleString('en-US');
+            b.textContent = m[1] + s + m[3];
+            if (p < 1) requestAnimationFrame(step);
+          })(t0);
+        });
+      });
+    }, { threshold: 0.4 });
+    co.observe(strip);
+  }
+
+  /* orbit of tool icons around the portrait.
+     Sizes measured once; z-index/opacity written only when an icon crosses to
+     the front; capped at ~30fps; the loop is cancelled when the hero leaves the
+     viewport or the tab is hidden. */
+  var orbs = $$('.orb'), por = $('.hero-portrait');
+  if (orbs.length && por && !reduce) {
+    var ow = 0, oh = 0, ow2 = 0, oh2 = 0, rafId = 0, running = false, last = 0, base = 0;
+    var measure = function () {
+      ow = por.offsetWidth; oh = por.offsetHeight;
+      ow2 = orbs[0].offsetWidth; oh2 = orbs[0].offsetHeight;
+    };
+    var tick = function (now) {
+      if (now - last < 32) { rafId = requestAnimationFrame(tick); return; }
+      last = now;
+      var w = ow, h = oh, k = w < 320 ? 0.62 : 0.72;
+      var rx = w * k, ry = w * (w < 320 ? 0.07 : 0.13), cx = w / 2, cy = h * (w < 320 ? 0.60 : 0.70);
+      var a0 = (now - base) / 1000 * 0.22, tilt = -9 * Math.PI / 180, step = Math.PI * 2 / orbs.length;
+      for (var i = 0; i < orbs.length; i++) {
+        var o = orbs[i];
+        var a = a0 + i * step, sn = Math.sin(a), x = Math.cos(a) * rx, y = sn * ry;
+        var X = x * Math.cos(tilt) - y * Math.sin(tilt), Y = x * Math.sin(tilt) + y * Math.cos(tilt);
+        var front = sn > 0, sc = 0.78 + 0.22 * (sn + 1) / 2;
+        o.style.transform = 'translate3d(' + (cx + X - ow2 / 2).toFixed(1) + 'px,' + (cy + Y - oh2 / 2).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ')';
+        if (o._front !== front) { o._front = front; o.style.zIndex = front ? 4 : 0; o.style.opacity = front ? 1 : 0.16; }
+      }
+      if (running) rafId = requestAnimationFrame(tick);
+    };
+    var start = function () { if (running) return; running = true; last = 0; base = performance.now(); rafId = requestAnimationFrame(tick); };
+    var stop = function () { running = false; if (rafId) cancelAnimationFrame(rafId); rafId = 0; };
+    measure();
+    start();
+    window.addEventListener('resize', measure, { passive: true });
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) start(); else stop(); });
+      }, { rootMargin: '120px' }).observe(por);
+    }
+    document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
+  }
+
+  /* cursor + magnetic buttons: plain transforms, no library */
+  if (fine && !reduce) {
+    var cur = $('.cursor');
+    if (cur) {
+      window.addEventListener('mousemove', function (e) {
+        cur.classList.add('on');
+        cur.style.transform = 'translate3d(' + e.clientX + 'px,' + e.clientY + 'px,0)';
+      }, { passive: true });
+      $$('a, button').forEach(function (a) {
+        a.addEventListener('mouseenter', function () { cur.classList.add('big'); });
+        a.addEventListener('mouseleave', function () { cur.classList.remove('big'); });
+      });
+    }
+    $$('.magnetic').forEach(function (m) {
+      m.style.transition = 'transform .45s cubic-bezier(.2,.8,.2,1)';
+      m.addEventListener('mousemove', function (e) {
+        var r = m.getBoundingClientRect();
+        m.style.transform = 'translate3d(' + ((e.clientX - r.left - r.width / 2) * 0.3).toFixed(1) + 'px,' + ((e.clientY - r.top - r.height / 2) * 0.4).toFixed(1) + 'px,0)';
+      });
+      m.addEventListener('mouseleave', function () { m.style.transform = 'translate3d(0,0,0)'; });
+    });
+  }
+})();
+
+/* ===== language switch + project gallery ===== */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var $ = function (s, c) { return (c || document).querySelector(s); };
+  var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+
+  function setLang(l) {
+    root.setAttribute('data-lang', l);
+    root.lang = l;
+    root.dir = l === 'ar' ? 'rtl' : 'ltr';
+    try { localStorage.setItem('mm-lang', l); } catch (e) {}
+    $$('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.set === l ? 'true' : 'false'); });
+  }
+  $$('.lang button').forEach(function (b) { b.addEventListener('click', function () { setLang(b.dataset.set); }); });
+  setLang(root.getAttribute('data-lang') || 'en');
+
+  var G = window.SF_G || {}, lb = $('#lb'), lbImg = $('#lbImg'), gal = [], gi = 0;
+  function L() { return root.getAttribute('data-lang') === 'ar' ? 'ar' : 'en'; }
+  function show() {
+    var it = gal[gi];
+    lbImg.src = it.src; lbImg.alt = it[L()];
+    $('#lbCap').textContent = it[L()];
+    $('#lbCount').textContent = (gi + 1) + ' / ' + gal.length;
+    $('#lbPrev').hidden = $('#lbNext').hidden = gal.length < 2;
+  }
+  function close() { lb.hidden = true; root.style.overflow = ''; }
+  $$('[data-gallery]').forEach(function (b) {
+    var open = function () {
+      gal = G[b.dataset.gallery] || [];
+      if (!gal.length) return;
+      gi = 0; show(); lb.hidden = false; root.style.overflow = 'hidden'; $('#lbClose').focus();
+    };
+    b.addEventListener('click', open);
+    b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+  if (lb) {
+    $('#lbClose').addEventListener('click', close);
+    $('#lbPrev').addEventListener('click', function () { gi = (gi - 1 + gal.length) % gal.length; show(); });
+    $('#lbNext').addEventListener('click', function () { gi = (gi + 1) % gal.length; show(); });
+    lb.addEventListener('click', function (e) { if (e.target === lb) close(); });
+    document.addEventListener('keydown', function (e) {
+      if (lb.hidden) return;
+      if (e.key === 'Escape') close();
+      if (e.key === 'ArrowLeft') $('#lbPrev').click();
+      if (e.key === 'ArrowRight') $('#lbNext').click();
+    });
+  }
+})();
