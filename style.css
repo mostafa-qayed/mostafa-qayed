@@ -82,7 +82,7 @@ html:not(.js) .loader{display:none}
 .hero-portrait::after{display:none}
 .ring{position:absolute;left:50%;top:52%;width:160%;aspect-ratio:1/.32;transform:translate(-50%,-50%) rotate(-14deg);border-radius:50%;border:1px dashed rgba(237,234,227,.18);z-index:-1}
 .orbit{position:absolute;inset:0;pointer-events:none}
-.orb{position:absolute;left:0;top:0;width:52px;height:52px;border-radius:15px;display:grid;place-items:center;background:rgba(20,21,25,.94);border:1px solid var(--line);box-shadow:0 12px 30px -12px rgba(0,0,0,.8);will-change:transform;contain:layout style paint}
+.orb{position:absolute;left:0;top:0;width:52px;height:52px;border-radius:15px;display:grid;place-items:center;background:rgba(20,21,25,.94);border:1px solid var(--line);box-shadow:0 12px 30px -12px rgba(0,0,0,.8);contain:layout style paint}
 .orb svg{width:28px;height:28px}
 .orb[title="GitHub"] svg{fill:var(--bone)}
 .hero-bottom{position:relative;z-index:4;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px 40px;align-items:end;margin-top:-2vh}
@@ -422,7 +422,10 @@ html[data-lang="ar"] .menu-links a{letter-spacing:0;line-height:1.4}
   .hero-sub{font-size:14.5px;line-height:1.45}
   .hero-cta{gap:10px}
   .hero-cta .btn{min-height:48px;font-size:14px;padding:0 20px}
-  .nav-r .lang,.nav-r .pill{display:none}
+  .nav-r .pill{display:none}
+  .nav-r{gap:8px}
+  .nav-r .lang{padding:2px;border-color:rgba(237,234,227,.26)}
+  .nav-r .lang button{padding:6px 7px;font-size:11px;letter-spacing:.06em}
   .burger{display:block}
 }
 @media (max-width:760px) and (max-height:740px){
@@ -448,3 +451,56 @@ html[data-lang="ar"] .menu-links a{letter-spacing:0;line-height:1.4}
 /* CV card contact links read as links */
 .cv-contact a{color:var(--sea);border-bottom:0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:rgba(25,211,197,.45);transition:text-decoration-color .2s,color .2s}
 .cv-contact a:hover,.cv-contact a:focus-visible{text-decoration-color:var(--sea);color:#5FE7DC}
+
+/* ===== v3: menu hover, hero CV button, mobile language switch, pointer light ===== */
+
+/* 1. burger-menu links: colour, indent and number react on hover, and on :active for touch */
+.menu-links a{transition:color .32s var(--ease),padding-inline-start .32s var(--ease),border-color .32s var(--ease)}
+.menu-links a b{transition:color .32s var(--ease),transform .32s var(--ease)}
+/* each menu link takes its own accent on hover, in the site's palette:
+   teal, green, amber, coral, pink, blue */
+.menu-links a{--ml:var(--sea)}
+.menu-links a:nth-child(1){--ml:#19D3C5}
+.menu-links a:nth-child(2){--ml:#3DDC84}
+.menu-links a:nth-child(3){--ml:#FFB547}
+.menu-links a:nth-child(4){--ml:#FF7A59}
+.menu-links a:nth-child(5){--ml:#FF4D8D}
+.menu-links a:nth-child(6){--ml:#2F7BFF}
+.menu-links a:hover,.menu-links a:focus-visible,.menu-links a:active{color:var(--ml);padding-inline-start:12px;border-color:color-mix(in srgb,var(--ml) 42%,transparent)}
+.menu-links a:hover b,.menu-links a:focus-visible b,.menu-links a:active b{color:var(--ml);transform:scale(1.12)}
+
+/* 2. the CV-viewer button in the hero: same pill idea as the header, button-sized */
+.btn.cvbtn{-webkit-appearance:none;appearance:none;border-color:rgba(25,211,197,.42)}
+.btn.cvbtn svg{color:var(--sea)}
+.btn.cvbtn::before{background:var(--sea)}
+.btn.cvbtn:hover{border-color:var(--sea)}
+
+/* 3. pointer light.
+      Toolkit cards already carry a glow in the bottom-right corner (the .pillar::before
+      rule above), in each card's own colour, always on. That glow is left exactly as it
+      is and is the thing that moves: --gx/--gy are written by script.js as the offset
+      from its resting corner to the cursor, so it slides under the pointer and glides
+      back to the corner when the pointer leaves. No extra layer, no hover-only glow. */
+.pillar{--rx:0deg;--ry:0deg;--sc:1;transform-origin:50% 50%;transform:perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1);transition:border-color .4s var(--ease),transform .18s var(--ease),box-shadow .4s var(--ease)}
+.pillar::before{transition:transform .18s var(--ease)}
+/* the corner glow is the card's own ::before: pulled further inside the card and
+   raised so it reads on the dark surface at rest (it was .2, clipped by the edge) */
+.pillar::before{inset:auto -20% -20% auto;width:70%;opacity: 0.17;}
+.pillar:hover::before{transform:translate(var(--gx,0px),var(--gy,0px))}
+/* the card leans towards the pointer: --rx/--ry are written by script.js from the
+   cursor position, so the corner under the pointer comes towards the viewer and the
+   lean follows the cursor. Transform only, so it stays on the compositor, and the
+   small scale lives behind a fine-pointer query so phones never see it. */
+.pillar:hover{border-color:color-mix(in srgb,var(--c) 34%,var(--line));transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-4px) scale(var(--sc));box-shadow:0 34px 70px -46px color-mix(in srgb,var(--c) 60%,transparent)}
+@media (hover:hover) and (pointer:fine){.pillar:hover{--sc:1.012}}
+
+/* "How I work" cards had no glow, so this one is added: a light along the edge. */
+.cred.hw{--mx:50%;--my:50%;position:relative;transition:border-color .4s var(--ease),transform .4s var(--ease)}
+.cred.hw::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:radial-gradient(240px circle at var(--mx) var(--my),var(--sea) 0%,color-mix(in srgb,var(--sea) 55%,transparent) 34%,transparent 62%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;opacity:0;transition:opacity .35s var(--ease);pointer-events:none}
+.cred.hw:hover::before{opacity:1}
+.cred.hw::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(280px circle at var(--mx) var(--my),rgba(25,211,197,.12),transparent 70%);opacity:0;transition:opacity .35s var(--ease);pointer-events:none}
+.cred.hw:hover::after{opacity:1}
+.cred.hw:hover{transform:translateY(-2px);border-color:rgba(25,211,197,.28)}
+@media (prefers-reduced-motion:reduce){
+  .pillar:hover,.cred.hw:hover{transform:none}
+}
