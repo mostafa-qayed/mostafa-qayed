@@ -504,3 +504,5 @@ html[data-lang="ar"] .menu-links a{letter-spacing:0;line-height:1.4}
 @media (prefers-reduced-motion:reduce){
   .pillar:hover,.cred.hw:hover{transform:none}
 }
+
+#ai-workforce .scene-links a[href*="ai-workforce-analysis-live"]{background:var(--sea);color:var(--ink);border-color:var(--sea)}#ai-workforce .scene-links a[href*="ai-workforce-analysis-live"]:hover{border-color:var(--sea)}
