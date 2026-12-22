@@ -26,7 +26,7 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;family=Instrument+Serif:ital@1&amp;family=JetBrains+Mono:wght@500&amp;family=Cairo:wght@400;600;700;900&amp;display=swap" rel="stylesheet"/>
 <link href="style.css" rel="stylesheet"/>
-<script>(function(){var r=document.documentElement,l='en';try{var q=(location.search.match(/[?&]lang=(en|ar)/)||[])[1];l=q||localStorage.getItem('mm-lang')||'en'}catch(e){}r.setAttribute('data-lang',l);r.lang=l;r.dir=l==='ar'?'rtl':'ltr';r.classList.add('js')})();</script>
+<script>(function(){var r=document.documentElement,l='en',t=null;try{var q=(location.search.match(/[?&]lang=(en|ar)/)||[])[1];l=q||localStorage.getItem('mm-lang')||'en';t=localStorage.getItem('mm-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='dark'}r.setAttribute('data-lang',l);r.lang=l;r.dir=l==='ar'?'rtl':'ltr';r.setAttribute('data-theme',t);r.classList.add('js')})();</script>
 <link href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%2308090B%27/%3E%3Ctext x=%2732%27 y=%2743%27 font-family=%27Arial%27 font-weight=%27800%27 font-size=%2728%27 fill=%27%23EDEAE3%27 text-anchor=%27middle%27%3EMM%3C/text%3E%3Ccircle cx=%2750%27 cy=%2740%27 r=%274%27 fill=%27%2319D3C5%27/%3E%3C/svg%3E" rel="icon"/>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Mostafa Mohamed","jobTitle":"Data Analyst","email":"mailto:mostafa.kayed100@gmail.com","telephone":"+201019729959","address":{"@type":"PostalAddress","addressCountry":"EG"},"knowsAbout":["Excel","SQL","Power BI","Python","Tableau","Statistics","Business Analysis"],"sameAs":["https://github.com/mostafa-qayed","https://www.linkedin.com/in/mostafa-moham-ed"]}</script>
 </head>
@@ -46,9 +46,10 @@
 <a href="#contact"><span data-l="en">Contact</span><span data-l="ar">تواصل</span></a>
 </nav>
 <div class="nav-r">
-<div aria-label="Language" class="lang" role="group"><button data-set="en" type="button">EN</button><button data-set="ar" type="button">ع</button></div>
-<button aria-controls="cvModal" aria-haspopup="dialog" class="pill" data-cv-open type="button"><span data-l="en">CV</span><span data-l="ar">السيرة</span> <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
 <button aria-controls="navMenu" aria-expanded="false" aria-label="Open menu" class="burger" id="navToggle" type="button"><span></span><span></span><span></span></button>
+<div aria-label="Language" class="lang" role="group"><button data-set="en" type="button">EN</button><button data-set="ar" type="button">ع</button></div>
+<button aria-label="Switch to light mode" class="theme" id="themeToggle" title="Switch to light mode" type="button"><svg aria-hidden="true" class="i-moon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7Z"></path></svg><svg aria-hidden="true" class="i-sun" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6"></path></svg></button>
+<button aria-controls="cvModal" aria-haspopup="dialog" class="pill" data-cv-open type="button"><span data-l="en">CV</span><span data-l="ar">السيرة</span> <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
 </div>
 </header>
 
@@ -64,7 +65,7 @@
 <section class="hero" id="top">
 <div aria-hidden="true" class="hero-glow"></div>
 <div class="hero-k">
-<span class="hero-role"><span data-l="en">Data Analyst · Freelance Analytics</span><span data-l="ar">محلل بيانات · تحليلات مستقلة</span></span>
+<span class="hero-role"><span data-l="en">Data Analyst</span><span data-l="ar">محلل بيانات</span></span>
 <span class="mono hero-avail"><i></i><span data-l="en">Open to work</span><span data-l="ar">متاح للعمل </span></span>
 </div>
 <h1 aria-label="Mostafa Mohamed — Data Analyst" class="hero-name">
