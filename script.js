@@ -226,32 +226,52 @@
     });
   }
 
-  /* pointer light, two different cards, one listener:
+  /* pointer light, two different cards, one listener, mouse and touch:
      - toolkit cards: the glow that already sits in their corner (their own
-       ::before) slides under the cursor. --gx/--gy hold the offset from its
-       resting centre (width:70%, right:-20%, bottom:-30%, square), so the card's
-       own glow does the moving and is back in its corner when the pointer leaves.
-       The same branch writes --rx/--ry: the card leans towards the cursor, the
-       corner under the pointer coming towards the viewer (max 6deg).
-     - "How I work" cards: --mx/--my hold the cursor inside the card, which is
+       ::before) slides under the pointer. --gx/--gy hold the offset from its
+       resting centre, so the card's own glow does the moving and is back in
+       its corner when the pointer leaves, or when the finger lifts.
+       The same branch writes --rx/--ry: the card leans towards the pointer,
+       the corner under the pointer coming towards the viewer (max 6deg).
+     - "How I work" cards: --mx/--my hold the pointer inside the card, which is
        where their edge light (::before) and interior wash (::after) are centred.
-     One delegated listener, one rAF per frame, desktop pointers only. */
-  if (fine && !reduce) {
+     A finger never fires :hover, so a touch adds .is-lit and pointerup takes it
+     off. One delegated listener, one rAF per frame. */
+  if (!reduce) {
     var gq = null,
       gf = 0,
-      glast = 0;
+      glast = 0,
+      litEl = null;
+
+    var unlight = function () {
+      if (!litEl) return;
+      litEl.classList.remove("is-lit");
+      litEl.style.setProperty("--gx", "0px");
+      litEl.style.setProperty("--gy", "0px");
+      litEl.style.setProperty("--rx", "0deg");
+      litEl.style.setProperty("--ry", "0deg");
+      litEl = null;
+    };
+
     var gpaint = function () {
       gf = 0;
       var e = gq;
       if (!e) return;
       var t = e.target;
       if (!t || !t.closest) return;
+      var touch = e.pointerType && e.pointerType !== "mouse";
+      var cx = e.clientX,
+        cy = e.clientY;
 
       var hw = t.closest(".cred.hw");
       if (hw) {
+        if (touch) {
+          hw.classList.add("is-lit");
+          litEl = hw;
+        }
         var hr = hw.getBoundingClientRect();
-        var hx = e.clientX - hr.left,
-          hy = e.clientY - hr.top;
+        var hx = cx - hr.left,
+          hy = cy - hr.top;
         if (
           Math.abs(hx - (hw._mx || 0)) < 1.5 &&
           Math.abs(hy - (hw._my || 0)) < 1.5
@@ -266,10 +286,19 @@
 
       var el = t.closest(".pillar");
       if (!el) return;
+      if (touch) {
+        el.classList.add("is-lit");
+        litEl = el;
+      }
       var r = el.getBoundingClientRect(),
         blob = r.width * 0.7;
-      var gx = e.clientX - r.left - r.width * 0.85;
-      var gy = e.clientY - r.top - (r.height * 1.2 - blob / 2);
+      var gx = cx - r.left - r.width * 0.85;
+      var gy = cy - r.top - (r.height * 1.2 - blob / 2);
+      /* lean towards the pointer: 6deg at the far corner, 0 at the centre */
+      var px = Math.min(1, Math.max(0, (cx - r.left) / r.width));
+      var py = Math.min(1, Math.max(0, (cy - r.top) / r.height));
+      el.style.setProperty("--rx", ((py - 0.5) * 12).toFixed(2) + "deg");
+      el.style.setProperty("--ry", ((0.5 - px) * 12).toFixed(2) + "deg");
       /* skip sub-pixel moves: the glow already glides, and a write costs a style pass */
       if (
         Math.abs(gx - (el._gx || 0)) < 1.5 &&
@@ -280,26 +309,44 @@
       el._gy = gy;
       el.style.setProperty("--gx", gx.toFixed(1) + "px");
       el.style.setProperty("--gy", gy.toFixed(1) + "px");
-      /* lean towards the pointer: 6deg at the far corner, 0 at the centre */
-      var px = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-      var py = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-      el.style.setProperty("--rx", ((py - 0.5) * 12).toFixed(2) + "deg");
-      el.style.setProperty("--ry", ((0.5 - px) * 12).toFixed(2) + "deg");
     };
+
+    var queue = function (e) {
+      var touch = e.pointerType && e.pointerType !== "mouse";
+      /* the mouse keeps the old ~30fps cap; a finger moves in bigger steps */
+      if (e.timeStamp - glast < (touch ? 16 : 32)) return;
+      glast = e.timeStamp;
+      gq = e;
+      if (!gf) gf = requestAnimationFrame(gpaint);
+    };
+
+    var wanted = function (e) {
+      var touch = e.pointerType && e.pointerType !== "mouse";
+      return touch || fine;
+    };
+
     document.addEventListener(
-      "pointermove",
+      "pointerdown",
       function (e) {
-        if (e.pointerType && e.pointerType !== "mouse") return;
-        /* the glows ease towards the pointer, so ~30 updates a second look the
-         same as 120 and cost a third of the repaints */
-        if (e.timeStamp - glast < 32) return;
-        glast = e.timeStamp;
-        gq = e;
-        if (!gf) gf = requestAnimationFrame(gpaint);
+        if (!wanted(e)) return;
+        glast = 0;
+        queue(e);
       },
       { passive: true },
     );
+    document.addEventListener(
+      "pointermove",
+      function (e) {
+        if (!wanted(e)) return;
+        queue(e);
+      },
+      { passive: true },
+    );
+    document.addEventListener("pointerup", unlight, { passive: true });
+    document.addEventListener("pointercancel", unlight, { passive: true });
+    window.addEventListener("blur", unlight);
   }
+
 })();
 
 /* ===== language switch + project gallery ===== */
@@ -530,4 +577,57 @@
   if (document.readyState === "loading")
     document.addEventListener("DOMContentLoaded", init);
   else init();
+})();
+
+/* ===== light / dark theme ===== */
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var KEY = "mm-theme";
+  var META = { dark: "#08090B", light: "#F4F1EA" };
+  var LBL = {
+    en: { dark: "Switch to light mode", light: "Switch to dark mode" },
+    ar: { dark: "حوّل للوضع الفاتح", light: "حوّل للوضع الغامق" },
+  };
+  var meta = document.querySelector('meta[name="theme-color"]');
+  var btn = document.getElementById("themeToggle");
+
+  function lang() {
+    return root.getAttribute("data-lang") === "ar" ? "ar" : "en";
+  }
+  function current() {
+    return root.getAttribute("data-theme") === "light" ? "light" : "dark";
+  }
+  function paint() {
+    var t = current();
+    if (meta) meta.setAttribute("content", META[t]);
+    if (btn) {
+      var l = LBL[lang()][t];
+      btn.setAttribute("aria-label", l);
+      btn.setAttribute("title", l);
+    }
+  }
+  function apply(t, save) {
+    root.setAttribute("data-theme", t);
+    if (save) {
+      try {
+        localStorage.setItem(KEY, t);
+      } catch (e) {}
+    }
+    paint();
+  }
+
+  if (btn)
+    btn.addEventListener("click", function () {
+      apply(current() === "light" ? "dark" : "light", true);
+    });
+  paint();
+
+  /* default is dark until the visitor picks a side, so the system preference is not followed */
+
+  if (window.MutationObserver)
+    new MutationObserver(paint).observe(root, {
+      attributes: true,
+      attributeFilter: ["data-lang", "lang"],
+    });
 })();
