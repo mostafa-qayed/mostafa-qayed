@@ -86,12 +86,12 @@ em{font-family:var(--f-s);font-style:italic;font-weight:400;letter-spacing:0}
 .h2 em{color:var(--sea)}
 
 /* chrome: grain, progress, cursor, loader */
-.grain{position:fixed;inset:-50%;z-index:90;pointer-events:none;opacity:var(--grain-o);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+.grain{position:fixed;inset:0;z-index:90;pointer-events:none;opacity:var(--grain-o);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-5%)}60%{transform:translate(-6%,2%)}80%{transform:translate(5%,4%)}100%{transform:translate(0,0)}}
 .bar{position:fixed;top:0;left:0;right:0;height:2px;z-index:80;background:linear-gradient(90deg,var(--sea),var(--mango),var(--hib));transform-origin:0 50%;transform:scaleX(0)}
-.cursor{position:fixed;top:0;left:0;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--sea);z-index:85;pointer-events:none;transition:width .3s var(--ease),height .3s var(--ease),margin .3s var(--ease);opacity:0}
+.cursor{position:fixed;top:0;left:0;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--bone);z-index:85;pointer-events:none;mix-blend-mode:difference;transition:width .3s var(--ease),height .3s var(--ease),margin .3s var(--ease);opacity:0}
 .cursor.on{opacity:1}
-.cursor.big{width:54px;height:54px;margin:-27px 0 0 -27px;background:transparent;border:1.5px solid var(--bone);opacity:.85}
+.cursor.big{width:54px;height:54px;margin:-27px 0 0 -27px}
 @media (hover:none),(pointer:coarse){.cursor{display:none}}
 .loader{position:fixed;inset:0;z-index:100;background:var(--ink);display:flex;align-items:flex-end;justify-content:space-between;padding:var(--pad);pointer-events:none}
 .loader-n{font:800 clamp(80px,18vw,240px)/.8 var(--f-d);letter-spacing:-.05em}
@@ -185,7 +185,7 @@ html:not(.js) .loader{display:none}
 .proj-copy{display:flex;flex-direction:column;gap:22px;min-width:0}
 .proj-media .arch{margin-top:auto}
 .summary dd{overflow-wrap:anywhere}
-.scene-media{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--ink-2);aspect-ratio:3/2;clip-path:inset(0 0 0 0 round 22px)}
+.scene-media{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--ink-2);aspect-ratio:3/2}
 .scene-media img{width:100%;height:100%;object-fit:cover;object-position:top center;transform-origin:50% 0}
 .sheen{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.16) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}
 .shots{position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;background:var(--chip-bg);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:600 13px var(--f-b)}
@@ -305,7 +305,7 @@ html:not(.motion) .w{opacity:1}
 @media (max-width:760px){
   body{font-size:17px}
   .nav-links{display:none}
-  .nav{gap:12px}.nav-r{margin-left:auto}
+  .nav{gap:12px}.nav-r{margin-inline-start:auto}
   .hero{padding-top:84px}
   .hero-role{font-size:16px}
   .hero-name{top:205px;font-size:clamp(52px,15vw,90px)}
@@ -613,4 +613,7 @@ html[data-theme="light"] .proj-box{box-shadow:0 40px 90px -70px var(--c)}
   .theme{width:33px;height:33px}
   .theme svg{width:15px;height:15px}
   .nav-r{gap:8px}
+  /* the 120px shadow on the project cards is the most expensive thing to
+     rasterise while scrolling them, so small screens get a tighter one */
+  .proj-box,html[data-theme="light"] .proj-box{box-shadow:0 26px 54px -44px var(--c)}
 }
