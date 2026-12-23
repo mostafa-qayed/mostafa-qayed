@@ -191,15 +191,34 @@
   if (fine && !reduce) {
     var cur = $(".cursor");
     if (cur) {
+      var cx = 0,
+        cy = 0,
+        tx = 0,
+        ty = 0,
+        curOn = false;
       window.addEventListener(
         "mousemove",
         function (e) {
-          cur.classList.add("on");
-          cur.style.transform =
-            "translate3d(" + e.clientX + "px," + e.clientY + "px,0)";
+          if (!curOn) {
+            curOn = true;
+            cx = tx = e.clientX;
+            cy = ty = e.clientY;
+            cur.classList.add("on");
+          }
+          tx = e.clientX;
+          ty = e.clientY;
         },
         { passive: true },
       );
+      (function trail() {
+        if (curOn) {
+          cx += (tx - cx) * 0.16;
+          cy += (ty - cy) * 0.16;
+          cur.style.transform =
+            "translate3d(" + cx.toFixed(2) + "px," + cy.toFixed(2) + "px,0)";
+        }
+        requestAnimationFrame(trail);
+      })();
       $$("a, button").forEach(function (a) {
         a.addEventListener("mouseenter", function () {
           cur.classList.add("big");
@@ -236,14 +255,25 @@
      - "How I work" cards: --mx/--my hold the pointer inside the card, which is
        where their edge light (::before) and interior wash (::after) are centred.
      A finger never fires :hover, so a touch adds .is-lit and pointerup takes it
-     off. One delegated listener, one rAF per frame. */
+     off. One delegated listener, one rAF per frame.
+
+     A finger resolves its card once, at pointerdown, and keeps the card and its
+     box for the rest of the gesture: while a finger is down this walks no DOM
+     and reads no layout, so touching a card cannot force a reflow on the frame
+     where the browser is starting a scroll. A finger that starts anywhere else
+     queues nothing at all. The browser cancels the pointer stream the moment it
+     takes the gesture for scrolling, so none of this runs during a scroll. */
   if (!reduce) {
     var gq = null,
       gf = 0,
       glast = 0,
-      litEl = null;
+      litEl = null,
+      tEl = null,
+      tRect = null;
 
     var unlight = function () {
+      tEl = null;
+      tRect = null;
       if (!litEl) return;
       litEl.classList.remove("is-lit");
       litEl.style.setProperty("--gx", "0px");
@@ -257,40 +287,47 @@
       gf = 0;
       var e = gq;
       if (!e) return;
-      var t = e.target;
-      if (!t || !t.closest) return;
       var touch = e.pointerType && e.pointerType !== "mouse";
       var cx = e.clientX,
         cy = e.clientY;
+      var el;
 
-      var hw = t.closest(".cred.hw");
-      if (hw) {
+      if (touch) {
+        el = tEl;
+        if (!el) return;
+        if (!tRect) tRect = el.getBoundingClientRect();
+      } else {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        el = t.closest(".cred.hw") || t.closest(".pillar");
+        if (!el) return;
+      }
+
+      if (el.classList.contains("cred.hw")) {
         if (touch) {
-          hw.classList.add("is-lit");
-          litEl = hw;
+          el.classList.add("is-lit");
+          litEl = el;
         }
-        var hr = hw.getBoundingClientRect();
+        var hr = tRect || el.getBoundingClientRect();
         var hx = cx - hr.left,
           hy = cy - hr.top;
         if (
-          Math.abs(hx - (hw._mx || 0)) < 1.5 &&
-          Math.abs(hy - (hw._my || 0)) < 1.5
+          Math.abs(hx - (el._mx || 0)) < 1.5 &&
+          Math.abs(hy - (el._my || 0)) < 1.5
         )
           return;
-        hw._mx = hx;
-        hw._my = hy;
-        hw.style.setProperty("--mx", hx.toFixed(1) + "px");
-        hw.style.setProperty("--my", hy.toFixed(1) + "px");
+        el._mx = hx;
+        el._my = hy;
+        el.style.setProperty("--mx", hx.toFixed(1) + "px");
+        el.style.setProperty("--my", hy.toFixed(1) + "px");
         return;
       }
 
-      var el = t.closest(".pillar");
-      if (!el) return;
       if (touch) {
         el.classList.add("is-lit");
         litEl = el;
       }
-      var r = el.getBoundingClientRect(),
+      var r = tRect || el.getBoundingClientRect(),
         blob = r.width * 0.7;
       var gx = cx - r.left - r.width * 0.85;
       var gy = cy - r.top - (r.height * 1.2 - blob / 2);
@@ -329,6 +366,11 @@
       "pointerdown",
       function (e) {
         if (!wanted(e)) return;
+        if (e.pointerType && e.pointerType !== "mouse") {
+          var t = e.target;
+          tEl = t && t.closest ? t.closest(".cred.hw, .pillar") : null;
+          tRect = null;
+        }
         glast = 0;
         queue(e);
       },
@@ -338,6 +380,8 @@
       "pointermove",
       function (e) {
         if (!wanted(e)) return;
+        /* a finger only paints a card it started on */
+        if (e.pointerType && e.pointerType !== "mouse" && !tEl) return;
         queue(e);
       },
       { passive: true },
